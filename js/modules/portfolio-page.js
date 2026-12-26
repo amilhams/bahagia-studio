@@ -206,10 +206,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Render high-res thumbnail image for immediate display without blank video frames
         const img = document.createElement('img');
-        img.src = posterUrl;
+        const safePosterUrl = encodeURI(posterUrl);
+        img.src = safePosterUrl;
         img.alt = titleText;
         img.className = 'porto-card-media';
-        img.loading = 'lazy';
+        img.loading = loadedIndex === 0 ? 'eager' : 'lazy';
         img.decoding = 'async';
 
         img.addEventListener('load', () => {
@@ -217,6 +218,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         img.addEventListener('error', () => {
+          if (!img.dataset.retried) {
+            img.dataset.retried = 'true';
+            img.src = `${safePosterUrl}?retry=1`;
+            return;
+          }
           card.classList.remove('skeleton-shimmer');
         });
 
@@ -235,7 +241,8 @@ document.addEventListener('DOMContentLoaded', () => {
         card.appendChild(tag);
       } else {
         const img = document.createElement('img');
-        img.src = item.url;
+        const safeUrl = encodeURI(item.url);
+        img.src = safeUrl;
         
         // Dynamic SEO Alt Text per category & project detail
         let dynamicAlt = 'Dokumentasi Wedding & Prewedding Jabodetabek - Bahagia Studio';
@@ -249,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         img.alt = dynamicAlt;
         img.className = 'porto-card-media';
-        img.loading = 'lazy';
+        img.loading = loadedIndex === 0 ? 'eager' : 'lazy';
         img.decoding = 'async'; // Menggunakan dekode gambar asynchronous agar tidak mengganggu UI rendering thread
 
         img.addEventListener('load', () => {
@@ -257,6 +264,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         img.addEventListener('error', () => {
+          if (!img.dataset.retried) {
+            img.dataset.retried = 'true';
+            img.src = `${safeUrl}?retry=1`;
+            return;
+          }
           card.classList.remove('skeleton-shimmer');
         });
 

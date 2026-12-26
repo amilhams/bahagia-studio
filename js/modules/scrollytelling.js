@@ -114,12 +114,27 @@ export function initScrollytelling() {
     });
   }
 
+  let preloadStarted = false;
+
   function preloadRemainingFrames() {
-    const BATCH_SIZE = 12;
+    if (preloadStarted) return;
+    preloadStarted = true;
+
+    const BATCH_SIZE = 4;
     let loaded = 1;
 
     function loadChunk(startIndex) {
+      if (startIndex >= TOTAL_FRAMES) return;
+
       const endIndex = Math.min(TOTAL_FRAMES, startIndex + BATCH_SIZE);
+      let chunkRemaining = 0;
+
+      const onChunkItemDone = () => {
+        chunkRemaining--;
+        if (chunkRemaining <= 0 && endIndex < TOTAL_FRAMES) {
+          loadChunk(endIndex);
+        }
+      };
 
       for (let i = startIndex; i < endIndex; i++) {
         if (frames[i]) {
@@ -127,9 +142,9 @@ export function initScrollytelling() {
           continue;
         }
 
+        chunkRemaining++;
         const img = new Image();
         img.decoding = 'async';
-        img.loading = 'lazy';
         img.src = frameSrc(i);
         frames[i] = img;
 
@@ -148,11 +163,14 @@ export function initScrollytelling() {
           if (loaded >= TOTAL_FRAMES) {
             if (preloadOverlay) preloadOverlay.classList.add('is-hidden');
           }
+
+          onChunkItemDone();
         };
       }
 
-      if (endIndex < TOTAL_FRAMES) {
-        requestAnimationFrame(() => loadChunk(endIndex));
+      // Jika seluruh item di chunk sudah ada di cache/frames
+      if (chunkRemaining === 0 && endIndex < TOTAL_FRAMES) {
+        loadChunk(endIndex);
       }
     }
 
@@ -315,7 +333,7 @@ export function initScrollytelling() {
     ScrollTrigger.refresh();
   }
 
-  /* ── Boot Sequence: Non-blocking Immediate Load ─────────────────────── */
+  /* ── Boot Sequence: Deferred True-Batch Preload ─────────────────────── */
   preloadFirstFrame().then(() => {
     initAnimation();
 
@@ -325,6 +343,19 @@ export function initScrollytelling() {
       }, 600);
     }
 
-    preloadRemainingFrames();
+    // Tunda preload sisa frame sampai user mendekati section scrollytelling
+    // agar tidak berebut bandwidth dengan gambar di bagian atas/tengah halaman
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          preloadRemainingFrames();
+        }
+      }, { rootMargin: '1200px 0px' });
+
+      observer.observe(section);
+    } else {
+      window.addEventListener('load', () => preloadRemainingFrames(), { once: true });
+    }
   });
 }

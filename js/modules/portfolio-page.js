@@ -246,11 +246,11 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Dynamic SEO Alt Text per category & project detail
         let dynamicAlt = 'Dokumentasi Wedding & Prewedding Jabodetabek - Bahagia Studio';
-        if (currentCategory === 'wedding') {
+        if (activeCategory === 'wedding') {
           dynamicAlt = 'Dokumentasi Pernikahan Wedding Nita & Dhani di Bekasi - Bahagia Studio Jabodetabek';
-        } else if (currentCategory === 'couple') {
+        } else if (activeCategory === 'couple') {
           dynamicAlt = 'Foto Prewedding & Couple Session Zico & Laras di Kebun Raya Bogor - Bahagia Studio';
-        } else if (currentCategory === 'family') {
+        } else if (activeCategory === 'family') {
           dynamicAlt = 'Dokumentasi Family Gathering & Acara Keluarga Besar Amongpradja - Bahagia Studio';
         }
 
